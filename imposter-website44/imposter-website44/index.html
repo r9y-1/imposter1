@@ -63,6 +63,7 @@ bdi{overflow-wrap:anywhere}
 #ask form{width:100%;max-width:360px;display:grid;gap:14px;text-align:center;justify-items:center;background:var(--card);border:1px solid #3a4a7c;border-radius:20px;padding:20px}
 #askf .two{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
 #ask .av{width:min(190px,48vw)}#ask input{width:100%;height:54px;font-size:20px;text-align:center;border:2px solid #4a5b91;border-radius:14px;background:#0b1122;padding:0 12px}
+.note{font-size:15px;color:#aeb8d6;margin-top:-6px}details h3{margin:10px 0 8px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips button{min-height:44px;padding:4px 14px;border-color:var(--line);font-weight:600}
 .chips button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#121a30;font-weight:800}
@@ -71,7 +72,7 @@ summary::-webkit-details-marker{display:none}summary span{font-size:16px;font-we
 .err{color:var(--err);font-weight:800}
 
 /* game */
-#play .panel{display:flex;flex-direction:column;align-items:center;padding:22px 20px}#play .panel>.go{position:sticky;bottom:10px;z-index:4;flex:none}#play .panel>.go:disabled{position:static}#play .panel>button{width:100%}
+#play .panel{display:flex;flex-direction:column;align-items:center;padding:22px 20px}#play .panel>.go{position:sticky;bottom:10px;z-index:4;flex:none}#play .panel>.go:disabled,#play .scores~.go{position:static}#play .panel>button{width:100%}
 .steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));list-style:none;padding:0;font-size:14px;font-weight:600;line-height:1.5}
 .steps li{position:relative;display:grid;justify-items:center;gap:2px}
 .steps li+li::before{content:"";position:absolute;top:15px;right:calc(-50% + 18px);left:calc(50% + 18px);height:4px;background:var(--line)}
@@ -118,6 +119,7 @@ summary::-webkit-details-marker{display:none}summary span{font-size:16px;font-we
 .dock{position:sticky;bottom:0;z-index:5;margin:0 -16px -24px;padding:18px 16px max(16px,env(safe-area-inset-bottom));background:linear-gradient(#090a1100,#090a11 26px);width:auto;text-align:center}
 .dock button{background-color:#121a30}.dock .go{background:var(--red)}
 
+.bar{background:#090a11;border-top:2px solid #2c3a63;padding-top:12px;margin-bottom:-40px}.bar .go:disabled{opacity:1;background:#2a1524;border-color:#2a1524;color:#a99aa6}
 /* short phones */
 @media(max-height:720px){
 .wrap{gap:12px;padding-top:12px}.panel{padding:18px;gap:11px}#play .panel{padding:16px}h2{font-size:28px}
@@ -153,15 +155,16 @@ summary::-webkit-details-marker{display:none}summary span{font-size:16px;font-we
   <div class="cols">
     <div class="panel"><h3 id="cnt"></h3><p>هەر کەسێک کارەکتەرێک هەڵدەبژێرێت، پاشان ناوی خۆی لێ دەنێت.</p><div id="names"></div></div>
     <div class="panel">
-      <h3>ژمارەی ساختەکار</h3><div class="chips" id="imps"></div>
+      <h3>ژمارەی ساختەکار</h3><div class="chips" id="imps"></div><p class="note">بۆ ٧ یاریزان یان زیاتر، ٢ ساختەکار باشترە.</p>
       <h3>هەر کەسێک چەند ئاماژە بدات؟</h3><div class="chips" id="laps"></div>
       <h3>کاتی گفتوگۆ</h3><div class="chips" id="mins"></div>
-      <h3>چەند خاڵ بۆ بردنەوە؟</h3><div class="chips" id="goal"></div>
+      <h3>چەند گەڕ یاری دەکەن؟</h3><div class="chips" id="rounds"></div>
       <h3>ساختەکار بابەتی وشەکە ببینێت؟</h3><div class="chips" id="hint"></div>
+      <details><summary>یەکسانی و خاڵدان <span>گۆڕین</span></summary><h3>ئەگەر دەنگەکان یەکسان بوون؟</h3><div class="chips" id="again"></div><h3>چۆن خاڵ بدرێت؟</h3><div class="chips" id="mode"></div></details>
       <details><summary>بابەتەکان <span id="catn"></span></summary><div class="chips" id="cats"></div></details>
     </div>
   </div>
-  <div class="dock"><p class="err" id="err" role="alert"></p><button class="go" data-a="start">دەست پێ بکەن</button></div>
+  <div class="dock"><button class="quiet" id="zero" data-a="zero" hidden></button><p class="err" id="err" role="alert"></p><button class="go" data-a="start">دەست پێ بکەن</button></div>
 </section>
 <div id="ask" hidden role="dialog" aria-modal="true" aria-labelledby="askt"><form id="askf"><div class="av" id="askav" aria-hidden="true"></div><h3 id="askt">ناوی یاریزان چییە؟</h3><input id="nm" maxlength="18" autocomplete="off" dir="auto" aria-labelledby="askt"><p class="err" id="nerr" role="alert"></p><button class="go" type="submit" id="nok"></button><div class="two"><button type="button" data-a="shut">داخستن</button><button type="button" data-a="del" id="ndel">لابردن</button></div></form></div>
 <section id="rules" class="wrap" hidden></section>
@@ -191,15 +194,15 @@ const GROUPS={
 };
 const WORDS={};
 Object.keys(GROUPS).forEach(c=>{GROUPS[c]=GROUPS[c].split('|').map(g=>g.split('،'));WORDS[c]=[].concat(...GROUPS[c])});
-const CATS=Object.keys(WORDS),KEY='kurdish-imposter-v1',MAXP=16;
+const CATS=Object.keys(WORDS),KEY='imposter:'+location.pathname.replace(/index\.html$/,''),MAXP=16;
 const COLORS=['#c81d4b','#f0d3a8','#3b56a8','#ffffff'];
 const $=i=>document.getElementById(i);
 const num=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const rnd=n=>{const a=new Uint32Array(1),lim=4294967296-4294967296%n;do crypto.getRandomValues(a);while(a[0]>=lim);return a[0]%n};
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
-let S={v:5,players:[],next:1,cats:[...CATS],imps:1,laps:2,mins:3,goal:10,hint:false,used:[],screen:'home',g:null,rule:0,back:'home',at:0};
-let tick=0,armed='',armedText='';
+let S={v:6,players:[],next:1,cats:[...CATS],imps:1,laps:1,mins:1,rounds:5,again:0,mode:1,impSet:false,played:0,first:-1,hint:false,used:[],screen:'home',g:null,rule:0,back:'home',at:0};
+const GUARD=400;let shown=0,tick=0,armed='',armedText='';
 
 const mir=p=>p+`<g transform="matrix(-1 0 0 1 120 0)">${p}</g>`;
 const P=(d,f,x='')=>`<path d="${d}" fill="${f}" ${x}/>`,L=(d,c,w)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
@@ -214,7 +217,9 @@ const hoodie=(l,s)=>P('M34 106Q38 86 49 91Q60 112 71 91Q82 86 86 106Q74 123 60 1
 const turtle=l=>P('M47 88Q60 97 73 88V104Q60 113 47 104z',l)+L('M48 96Q60 104 72 96','#0004',1.6);
 const trench=(l,in_)=>P('M48 98L60 140L72 98Q60 108 48 98z',in_)+mir(P('M50 101L37 84L22 107L42 126L60 141z',l)+L('M37 85L43 112L59 139','#0003',1.6));
 const tee=(chain)=>P('M49 98Q60 113 71 98L73 101Q60 119 47 101z','#0004')+(chain?L('M46 103Q60 134 74 103',GOLD,2.6)+balls([[60,120,4]],GOLD):'');
-/* sixteen characters: guys and girls take turns */
+const scarf=(c,d,l)=>({hijab:1,b:P('M28 60Q20 9 60 9Q100 9 92 60L98 108Q60 128 22 108z',d),
+ f:P('M31 58Q27 12 60 12Q93 12 89 58Q93 94 76 106Q60 114 44 106Q27 94 31 58zM40 56Q39 30 60 30Q81 30 80 56Q79 72 71 81L63 88.500Q60 90 57 88.500L49 81Q41 72 40 56z',c,'fill-rule="evenodd"')+L('M41 84Q58 106 86 88M36 40Q42 20 62 18M46 94Q62 108 80 98',l,1.8)});
+/* characters: guys and girls take turns */
 const CAST=[
 {g:'m',s:'a',h:'#17151a',bg:'#7a1c3a',c:'#171923',w:suit('#171923','#2a2e3f','#eceff5','#8e1838'),st:1,
  f:P('M36 54Q30 20 57 15Q92 10 86 54L82 52Q83 38 75 33Q57 27 43 37Q38 43 38 54z','#17151a')+L('M46 30Q58 20 76 26M43 35Q52 26 62 24','#4a4650',1.8)},
@@ -226,9 +231,7 @@ const CAST=[
 {g:'f',s:'a',h:'#5b1a26',bg:'#22305a',c:'#e8e2da',w:suit('#e8e2da','#cfc6ba',BLK),
  b:P('M30 50Q27 11 60 11Q93 11 90 50V84Q83 92 76 86H44Q37 92 30 84z','#5b1a26'),f:P('M37 50Q35 17 60 17Q85 17 83 50Q60 43 37 50z','#5b1a26')+L('M45 25Q60 18 74 25','#94394a',2.2),
  t:mir(P('M37 50L58 53Q58 65 49 65Q40 64 37 50z','#0c0d14')+L('M43 55L47 62','#ffffff55',2))+L('M57 54Q60 52 63 54','#0c0d14',2.4)},
-{g:'m',s:'b',h:'#241a17',bg:'#5a6580',c:'#7a1734',hood:1,w:mir(L('M53 116V134','#eceff5',2.4)),
- b:P('M24 112Q14 8 60 8Q106 8 96 112Q60 130 24 112z','#5c1027'),
- f:P('M36 34Q48 22 60 26Q74 22 84 34L82 46Q72 34 58 40Q46 38 38 46z','#241a17')+P('M27 106Q18 10 60 10Q102 10 93 106Q76 122 60 120Q44 122 27 106zM37 60Q34 24 60 24Q86 24 83 60Q82 84 60 98Q38 84 37 60z','#8e1c3f','fill-rule="evenodd"')+P('M37 60Q34 24 60 24Q86 24 83 60Q78 36 60 35Q42 36 37 60z','#0005')},
+{g:'f',s:'b',h:'#241a17',bg:'#4d5a7c',c:'#14151d',w:biker('#12131b','#2b2e3c'),...scarf('#b3173f','#7a0f2b','#6d0c25')},
 {g:'f',s:'c',h:'#1b1517',bg:'#8b2545',c:'#1c2a50',w:turtle('#2b3d6e'),
  b:P('M62 14Q100 -4 106 42Q110 82 94 104Q96 60 78 32z','#1b1517')+L('M92 24Q102 48 98 76','#4d4247',2),f:P('M37 52Q34 17 60 16Q86 17 83 52Q79 33 60 28Q41 33 37 52z','#1b1517')+P('M66 10L80 14L77 24L64 18z',GOLD),
  r:mir(`<circle cx="37" cy="75" r="6.5" fill="none" stroke="${GOLD}" stroke-width="2.4"/>`)},
@@ -239,9 +242,7 @@ const CAST=[
  f:P('M37 38Q37 56 39 64Q42 46 54 40H66Q78 46 81 64Q83 56 83 38z','#6b3a20')+P('M38 38H82V48Q60 42 38 48z','#0003')+P('M38 30Q39 4 60 6Q81 4 82 30z','#12131b')+P('M37 24Q60 18 83 24V33H37z','#e8e2da')+P('M2 40Q60 12 118 40Q104 50 60 41Q16 50 2 40z','#1d1f2b')},
 {g:'m',s:'a',h:'#3b241a',bg:'#3d4a6b',c:'#0f1016',w:turtle('#23252f'),beard:1,
  f:balls([[60,10,9]],'#3b241a')+P('M37 52Q33 17 60 16Q87 17 83 52Q79 32 60 29Q41 32 37 52z','#3b241a')+L('M50 24L56 17M60 24V17M70 24L64 17','#74503d',1.8)},
-{g:'f',s:'b',h:'#241d1c',bg:'#a08a78',c:'#1a2443',w:suit('#1a2443','#2b3a68','#6e1430'),hijab:1,
- b:P('M28 60Q20 9 60 9Q100 9 92 60L98 108Q60 128 22 108z','#5e1029'),
- f:P('M31 58Q27 12 60 12Q93 12 89 58Q93 94 76 106Q60 114 44 106Q27 94 31 58zM40 56Q39 30 60 30Q81 30 80 56Q79 72 71 81L63 88.500Q60 90 57 88.500L49 81Q41 72 40 56z','#84193a','fill-rule="evenodd"')+L('M41 84Q58 106 86 88M36 40Q42 20 62 18M46 94Q62 108 80 98','#4b0c20',1.8)},
+{g:'f',s:'d',h:'#241d1c',bg:'#a08a78',c:'#7a1734',w:suit('#7a1734','#96213f','#12131b'),...scarf('#1b2a55','#101a38','#0c1430')},
 {g:'m',s:'c',h:'#17120f',bg:'#8f2a48',c:'#e6e3e0',w:tee(1),
  f:P('M38 44H44V54L39 56zM82 44H76V54L81 56z','#17120f')+P('M35 42Q32 10 60 10Q88 10 85 42Q60 33 35 42z','#1b2b57')+P('M48 37Q60 22 72 37Q60 33 48 37z','#17120f')+P('M35 42Q60 33 85 42V46Q60 38 35 46z','#0f1a38')+L('M60 11V24M46 14Q41 24 41 38M74 14Q79 24 79 38','#0f1a38',1.6)},
 {g:'f',s:'c',h:'#2a1712',bg:'#2d3f74',c:'#6e1430',w:tee()+L('M52 93Q60 99 68 93',BLK,4),
@@ -259,10 +260,10 @@ const CAST=[
  b:P('M32 50Q22 10 60 10Q98 10 88 50Q100 66 92 82Q104 98 92 116Q78 118 76 102H44Q42 118 28 116Q16 98 28 82Q20 66 32 50z','#211617'),
  f:P('M37 58Q33 17 60 17Q87 17 83 58Q80 38 60 26Q40 38 37 58z','#211617')+L('M36 38Q60 14 84 38',GOLD,3.6)+balls([[39,39,3.4],[45.500,34,3.4],[52.500,30.500,3.4],[60,30,4.6],[67.500,30.500,3.4],[74.500,34,3.4],[81,39,3.4]],'#f0cf8c')+mir(L('M35 66V74',GOLD,2)+balls([[35,77,3.2]],'#f0cf8c'))}
 ];
-const fig=(i,mask,bare)=>{const p=CAST[i%16],G=p.g==='f',[s,d]=SKIN[p.s],ink='#1b1216';
+const fig=(i,mask,bare)=>{const p=CAST[i%CAST.length],G=p.g==='f',[s,d]=SKIN[p.s],ink='#1b1216';
 const head=G?'M39 44Q39 27 60 27Q81 27 81 44V58Q80 72 71 81L63 88.500Q60 90.500 57 88.500L49 81Q40 72 39 58z':'M38 44Q38 27 60 27Q82 27 82 44V62Q82 73 75 81L67 88.500Q60 92 53 88.500L45 81Q38 73 38 62z';
 const eye=mask?P('M42.500 56.500Q49 50.500 57 58.500Q49 61.500 42.500 56.500z','#fff'):P('M43.500 57Q49 51.500 56 58Q49 61.500 43.500 57z','#fff')+`<circle cx="50" cy="56.800" r="2.700" fill="${ink}"/>`+L(G?'M40.500 54L43.500 56.800Q49 51 56.500 58':'M43 57Q49 51 56.500 58',ink,G?2.2:1.9);
-return `<svg class="${mask?'mask':''}" viewBox="0 0 120 140" aria-hidden="true">${bare?'':`<rect width="120" height="140" fill="${p.bg}"/><path d="M0 140L78 0H120V140z" fill="#0002"/>`}${p.b||''}${P(BODY[p.g],p.c)}${P(G?'M52 76V103Q60 111 68 103V76z':'M49 76V100Q60 110 71 100V76z',s)}${P(G?'M52 85Q60 95 68 83V93Q60 101 52 95z':'M49 84Q60 97 71 82V92Q60 103 49 95z',d)}${p.hood?P('M30 108Q44 124 60 122Q76 124 90 108L96 114Q60 138 24 114z','#5c1027'):''}${p.w}${p.hood||p.hijab?'':P('M39 54Q33 53 35 61Q36 68 40 67z',s)+P('M81 54Q87 53 85 61Q84 68 80 67z',d)}${P(head,s)}${P(G?'M64 27Q81 28 81 44V58Q80 72 71 81L63 88.500Q61 90 60 90L64 80L69 74L66 66L71 58L66 46z':'M64 27Q82 28 82 44V62Q82 73 75 81L67 88.500Q64 90 61 90.500L65 80L70 74L67 66L72 58L67 46z',d,'opacity=".6"')}${p.beard?P('M38 58Q37 76 46 86Q52 96 60 97Q68 96 74 86Q83 76 82 58Q79 70 70 72Q60 68 50 72Q41 70 38 58z',p.h):p.st?P('M38 60Q38 74 45 81L53 88.500Q60 92 67 88.500L75 81Q82 74 82 60Q78 72 69 73Q60 70 51 73Q42 72 38 60z',p.h,'opacity=".3"'):''}${L('M60.500 59L58 69.500Q60 72 63.500 70.500',d,2)}${G?P('M52.500 78Q57 74.500 60 76.300Q63 74.500 67.500 77.500Q60 84 52.500 78z','#a3183e')+L('M53 78Q60 79.500 67 77.500','#5e0d24',1.2):L(p.beard?'M54 79Q60 81 67 77.500':'M53 79Q60 81.500 68 77',p.beard?'#d59a86':'#5b2a22',2.4)}${p.stache?P('M60 72Q52 70 45 79Q54 80 60 76Q66 80 75 79Q68 70 60 72z',p.h):''}${p.r||''}${mask?'':mir(L(G?'M42 49.500Q48 45 56 49.500':'M41.500 48.500Q49 46 56.500 51.500',p.g==='f'&&i%16===13?'#2a1218':p.h,G?2.4:3.8))}${mask?'':mir(eye)}${p.f}${mask?P('M34 46Q48 44 60 52Q72 44 86 46Q88 60 77 67Q66 69 60 61Q54 69 43 67Q32 60 34 46z','#c81d4b')+P('M60 52Q72 44 86 46Q88 60 77 67Q66 69 60 61z','#8e1535')+mir(eye):p.t||''}</svg>`};
+return `<svg class="${mask?'mask':''}" viewBox="0 0 120 140" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${bare?'':`<rect width="120" height="140" fill="${p.bg}"/><path d="M0 140L78 0H120V140z" fill="#0002"/>`}${p.b||''}${P(BODY[p.g],p.c)}${P(G?'M52 76V103Q60 111 68 103V76z':'M49 76V100Q60 110 71 100V76z',s)}${P(G?'M52 85Q60 95 68 83V93Q60 101 52 95z':'M49 84Q60 97 71 82V92Q60 103 49 95z',d)}${p.hood?P('M30 108Q44 124 60 122Q76 124 90 108L96 114Q60 138 24 114z','#5c1027'):''}${p.w}${p.hood||p.hijab?'':P('M39 54Q33 53 35 61Q36 68 40 67z',s)+P('M81 54Q87 53 85 61Q84 68 80 67z',d)}${P(head,s)}${P(G?'M64 27Q81 28 81 44V58Q80 72 71 81L63 88.500Q61 90 60 90L64 80L69 74L66 66L71 58L66 46z':'M64 27Q82 28 82 44V62Q82 73 75 81L67 88.500Q64 90 61 90.500L65 80L70 74L67 66L72 58L67 46z',d,'opacity=".6"')}${p.beard?P('M38 58Q37 76 46 86Q52 96 60 97Q68 96 74 86Q83 76 82 58Q79 70 70 72Q60 68 50 72Q41 70 38 58z',p.h):p.st?P('M38 60Q38 74 45 81L53 88.500Q60 92 67 88.500L75 81Q82 74 82 60Q78 72 69 73Q60 70 51 73Q42 72 38 60z',p.h,'opacity=".3"'):''}${L('M60.500 59L58 69.500Q60 72 63.500 70.500',d,2)}${G?P('M52.500 78Q57 74.500 60 76.300Q63 74.500 67.500 77.500Q60 84 52.500 78z','#a3183e')+L('M53 78Q60 79.500 67 77.500','#5e0d24',1.2):L(p.beard?'M54 79Q60 81 67 77.500':'M53 79Q60 81.500 68 77',p.beard?'#d59a86':'#5b2a22',2.4)}${p.stache?P('M60 72Q52 70 45 79Q54 80 60 76Q66 80 75 79Q68 70 60 72z',p.h):''}${p.r||''}${mask?'':mir(L(G?'M42 49.500Q48 45 56 49.500':'M41.500 48.500Q49 46 56.500 51.500',i===13?'#2a1218':p.h,G?2.4:3.8))}${mask?'':mir(eye)}${p.f}${mask?P('M34 46Q48 44 60 52Q72 44 86 46Q88 60 77 67Q66 69 60 61Q54 69 43 67Q32 60 34 46z','#c81d4b')+P('M60 52Q72 44 86 46Q88 60 77 67Q66 69 60 61z','#8e1535')+mir(eye):p.t||''}</svg>`};
 const face=(i,mask)=>fig(i,mask,true);
 
 const label=p=>p.name.trim()||'یاریزانی '+num(S.players.indexOf(p)+1);
@@ -278,19 +279,22 @@ const chip=(a,v,t,on)=>`<button data-a="${a}" data-v="${v}" aria-pressed="${!!on
 const drawNames=()=>{
   const n=S.players.length;
   $('cnt').textContent=n?num(n)+' یاریزان ئامادەن':'کارەکتەرەکەت هەڵبژێرە';
-  $('names').innerHTML=CAST.map((c,i)=>{const p=S.players.find(x=>x.ch===i),k=c.g==='f'?'کچ':'کوڕ';return `<button data-a="cast" data-v="${i}" class="${p?'on':''}" aria-label="${p?esc(label(p)):'کارەکتەری '+k+' '+num(i+1)}">${fig(i)}<span dir="auto">${p?esc(label(p)):'هەڵیبژێرە'}</span></button>`}).join('');
+  const pts_=S.players.some(p=>p.score);$('zero').hidden=!pts_;$('zero').textContent='خاڵەکان سفر بکەنەوە';
+  $('names').innerHTML=CAST.map((c,i)=>{const p=S.players.find(x=>x.ch===i),k=c.g==='f'?'کچ':'کوڕ';return `<button data-a="cast" data-v="${i}" class="${p?'on':''}" aria-label="${p?esc(label(p)):'کارەکتەری '+k+' '+num(i+1)}">${fig(i)}<span dir="auto">${p?esc(label(p))+(p.score?' ('+num(p.score)+')':''):'هەڵیبژێرە'}</span></button>`}).join('');
 };
 /* pick a character, then name it */
 let who1=-1;
 const openAsk=i=>{who1=i;const p=S.players.find(x=>x.ch===i);$('askav').innerHTML=fig(i);$('nm').value=p?p.name:'';$('nerr').textContent='';$('nok').textContent=p?'پاشەکەوتی بکە':'زیادی بکە';$('ndel').hidden=!p;$('ask').hidden=false;$('nm').focus()};
 const shut=()=>{const i=who1;$('ask').hidden=true;who1=-1;const b=document.querySelector(`#names [data-v="${i}"]`);if(b)b.focus({preventScroll:true})};
 const drawOpts=()=>{
-  S.imps=Math.min(S.imps,maxImps());
+  S.imps=S.impSet?Math.min(S.imps,maxImps()):S.players.length>=7?2:1;
   const row=(k,a,f)=>$(k).innerHTML=a.map(x=>chip(k,x,f(x),S[k]===x)).join('');
   row('imps',Array.from({length:maxImps()},(_,i)=>i+1),num);
   row('laps',[1,2,3],num);
   row('mins',[1,2,3,5,0],m=>m?num(m)+' خولەک':'بێ کات');
-  row('goal',[10,15,20,0],m=>m?num(m)+' خاڵ':'بێ سنوور');
+  row('rounds',[5,10,15,0],m=>m?num(m)+' گەڕ':'بێ سنوور');
+  row('again',[0,1],m=>m?'دووبارە دەنگ بدەنەوە':'ساختەکار دەرباز دەبێت');
+  row('mode',[1,2,3],m=>['','براوە ١ خاڵ','ساختەکار بە دەربازبوون ٢ خاڵ','بەپێی دەنگی هەر کەسێک'][m]);
   $('hint').innerHTML=chip('hint',1,'بەڵێ',S.hint)+chip('hint',0,'نەخێر',!S.hint);
   $('cats').innerHTML=chip('all',1,'هەموو بابەتەکان',S.cats.length===CATS.length)+CATS.map((c,i)=>chip('cat',i,c,S.cats.includes(c))).join('');
   $('catn').textContent=S.cats.length===CATS.length?'هەمووی هەڵبژێردراوە':num(S.cats.length)+' لە '+num(CATS.length);
@@ -298,33 +302,35 @@ const drawOpts=()=>{
 
 /* rules: the same steps the game follows */
 const say=(x,t)=>`<span class="say" style="${x}">${t}</span>`;
-const goalText=()=>S.goal?`یەکەم کەسێک بگاتە ${num(S.goal)} خاڵ، پاڵەوانی یارییەکەیە.`:'چەندتان ویست یاری بکەن. ئەوەی زۆرترین خاڵی هەبێت، پاڵەوانە.';
+const goalText=()=>S.rounds?`پاش ${num(S.rounds)} گەڕ، ئەوەی زۆرترین خاڵی هەبێت پاڵەوانە.`:'چەند گەڕتان ویست یاری بکەن. ئەوەی زۆرترین خاڵی هەبێت پاڵەوانە.';
 const pt=(f,t,n)=>`<li>${f}<span>${t}<b>${num(n)} خاڵ</b></span></li>`;
-const pts=()=>`<ul class="pts">${pt(fig(2),'تەنها تۆ ساختەکارت دۆزییەوە',3)}${pt(fig(1),'تۆ و کەسانی تر دۆزیتانەوە، هەر یەکەتان',2)}${pt(fig(0,true),'ساختەکار: کەس نەیدۆزییەوە',3)}${pt(fig(3,true),'ساختەکار: هەندێک دۆزییانەوە، بەڵام نەگیرا',2)}${pt(fig(4,true),'ساختەکار: گیرا، بەڵام وشەکەی زانی',1)}</ul>`;
+const pts=()=>`<ul class="pts">${S.mode===3?pt(fig(2),'تەنها تۆ ساختەکارت دۆزییەوە',3)+pt(fig(1),'تۆ و کەسانی تر دۆزیتانەوە، هەر یەکەتان',2)+pt(fig(0,true),'ساختەکار: کەس نەیدۆزییەوە',3)+pt(fig(3,true),'ساختەکار: هەندێک دۆزییانەوە، بەڵام نەگیرا',2)+pt(fig(4,true),'ساختەکار: گیرا، بەڵام وشەکەی زانی',1)
+  :pt(fig(2),'ساختەکار گیرا و وشەکەی نەزانی: هەر یاریزانێکی تر',1)+pt(fig(0,true),'ساختەکار گیرا، بەڵام وشەکەی زانی: ساختەکار',1)+pt(fig(3,true),'کەسێکی تر هەڵبژێردرا یان دەنگەکان یەکسان بوون: ساختەکار',S.mode)}</ul>`;
 const RULES=[
 ['ئامانجی یارییەکە',()=>`<div class="art">${face(1)}${face(0,true).replace('class="','class="lg ')}${face(3)}</div>`,'هەمووان یەک وشەی نهێنی دەزانن، جگە لە ساختەکار. ئێوە دەبێت ساختەکار بدۆزنەوە. ساختەکاریش دەبێت خۆی بشارێتەوە.'],
-['وشەکە ببینن',()=>`<div class="art"><div class="mini">پیتزا</div><div class="mini i">تۆ ساختەکاریت!</div><div class="mini">پیتزا</div></div>`,'مۆبایلەکە دەستاودەست بکەن. هەر کەسێک بە تەنیا سەیری شاشەکە دەکات، پاشان دەیشارێتەوە و دەیدات بە کەسی دواتر.'],
-['ئاماژە بدەن',()=>`<div class="art">${face(2)}${face(7)}${face(12)}${say('right:12%','پەنیر')}${say('left:12%','گەرم')}</div>`,'بە نۆرە، هەر کەسێک تەنها یەک وشە دەڵێت. بۆ نموونە، ئەگەر وشەکە «پیتزا» بێت، بڵێ «پەنیر». وشە نهێنییەکە خۆی مەڵێ، و ئاماژەکەت با زۆر ئاشکرا نەبێت.'],
-['گفتوگۆ بکەن',()=>`<div class="art">${face(6)}${face(11)}${face(14)}${say('right:9%','بۆچی وات وت؟')}${say('left:11%','من نیم!')}</div>`,'پرسیار لە یەکتر بکەن. کێ ئاماژەیەکی سەیری وت؟ کێ دوودڵ بوو؟ ساختەکاریش دەبێت بەرگری لە خۆی بکات.'],
-['دەنگ بدەن',()=>`<div class="art">${face(2)}${face(0,true).replace('class="','class="lg ')}${face(5)}${say('left:50%;transform:translateX(-50%);top:14px','ئەوە!')}</div>`,'مۆبایلەکە دەستاودەست بکەن. هەر کەسێک بە نهێنی دەنگ بە یەک کەسی تر دەدات. کەس ناتوانێت دەنگ بە خۆی بدات. ساختەکاریش دەنگ دەدات.'],
-['دوا هەلی ساختەکار',()=>`<div class="art">${face(0,true).replace('class="','class="lg ')}${say('left:50%;transform:translateX(-50%);top:14px','پیتزا؟')}</div>`,'ئەگەر ساختەکار لە هەموو کەس زیاتر دەنگی هەبوو، دەگیرێت. ئینجا چوار وشەی لێک نزیک دەبینێت و تەنها یەک جار دەتوانێت وشە ڕاستەکە هەڵبژێرێت.'],
+['وشەکە ببینن',()=>`<div class="art"><div class="mini">پیتزا</div><div class="mini i">تۆ ساختەکاریت!</div><div class="mini">پیتزا</div></div>`,'مۆبایلەکە دەستاودەست بکەن. هەر کەسێک بە تەنیا سەیری شاشەکە دەکات و بە کەس ناڵێت چی بینیوە. زۆربەی جار یەک ساختەکار هەیە. بۆ ٧ یاریزان یان زیاتر، دوو ساختەکار باشترە.'],
+['ئاماژە بدەن',()=>`<div class="art">${face(2)}${face(7)}${face(12)}${say('right:12%','پەنیر')}${say('left:12%','گەرم')}</div>`,'بە نۆرە، هەر کەسێک تەنها یەک وشە دەڵێت. بۆ نموونە، بۆ «پیتزا» بڵێ «پەنیر». وشەکە خۆی، بەشێکی، یان پیتەکانی مەڵێ. ساختەکار گوێ دەگرێت و وشەیەکی گونجاو دەڵێت.'],
+['گفتوگۆ بکەن',()=>`<div class="art">${face(6)}${face(11)}${face(14)}${say('right:9%','بۆچی وات وت؟')}${say('left:11%','من نیم!')}</div>`,()=>'بپرسن: بۆچی ئەو وشەیەت وت؟ مەبەستت چی بوو؟ ساختەکار دەتوانێت درۆ بکات. '+(S.hint?'هەمووان بابەتەکە دەزانن، بەڵام وشەکە مەڵێن.':'وشەکە و بابەتەکەی ئاشکرا مەکەن.')],
+['دەنگ بدەن',()=>`<div class="art">${face(2)}${face(0,true).replace('class="','class="lg ')}${face(5)}${say('left:50%;transform:translateX(-50%);top:14px','ئەوە!')}</div>`,'هەر کەسێک بە نهێنی یەک دەنگ دەدات. کەس ناتوانێت دەنگ بە خۆی بدات. کە هەمووان دەنگیان دا، دەنگ ناگۆڕدرێت. ئەوەی زۆرترین دەنگی هەبێت، هەڵبژاردەی گرووپەکەیە.'],
+['ئەگەر یەکسان بوون',()=>`<div class="art">${face(7)}${face(2)}${say('right:20%','٢')}${say('left:20%','٢')}</div>`,()=>S.again?'تەنها لە نێوان ئەو کەسانەدا کە یەکسانن، هەمووان دووبارە دەنگ دەدەنەوە. ئەگەر دیسان یەکسان بوون، ساختەکار دەرباز دەبێت و دەیباتەوە.':'ئەگەر دوو کەس یان زیاتر بە یەکسانی زۆرترین دەنگیان هەبوو، ساختەکار دەرباز دەبێت و گەڕەکە دەباتەوە.'],
+['دوا هەلی ساختەکار',()=>`<div class="art">${face(0,true).replace('class="','class="lg ')}${say('left:50%;transform:translateX(-50%);top:14px','پیتزا؟')}</div>`,'ئەگەر ساختەکار گیرا، چوار وشەی لێک نزیک دەبینێت و تەنها یەک جار هەڵدەبژێرێت. ئەگەر ڕاست بوو، ساختەکار دەیباتەوە. ئەگەر هەڵە بوو، یاریزانەکان دەیبەنەوە.'],
 ['خاڵەکان',pts,'']
 ];
 const drawRules=()=>{const i=S.rule,r=RULES[i],last=i===RULES.length-1;
-  $('rules').innerHTML=`<div class="top"><b>هەنگاوی ${num(i+1)} لە ${num(RULES.length)}</b><button data-a="closeRules">داخستن</button></div><div class="panel"><h2 tabindex="-1">${r[0]}</h2>${r[1]()}<p>${last?goalText():r[2]}</p></div><div class="dots">${RULES.map((x,k)=>`<button data-a="rule" data-v="${k}" aria-label="هەنگاوی ${num(k+1)}: ${x[0]}" ${k===i?'aria-current="step"':''}><i></i></button>`).join('')}</div><div class="two dock"><button data-a="rule" data-v="${i-1}" ${i?'':'disabled'}>پێشوو</button>${last?`<button class="go" data-a="${S.back==='home'?'toSetup':'closeRules'}">${S.back==='home'?'یاری بکە':'گەڕانەوە بۆ یاری'}</button>`:`<button class="go" data-a="rule" data-v="${i+1}">دواتر</button>`}</div>`};
+  $('rules').innerHTML=`<div class="top"><b>هەنگاوی ${num(i+1)} لە ${num(RULES.length)}</b><button data-a="closeRules">داخستن</button></div><div class="panel"><h2 tabindex="-1">${r[0]}</h2>${r[1]()}<p>${last?goalText():typeof r[2]==='function'?r[2]():r[2]}</p></div><div class="dots">${RULES.map((x,k)=>`<button data-a="rule" data-v="${k}" aria-label="هەنگاوی ${num(k+1)}: ${x[0]}" ${k===i?'aria-current="step"':''}><i></i></button>`).join('')}</div><div class="two dock"><button data-a="rule" data-v="${i-1}" ${i?'':'disabled'}>پێشوو</button>${last?`<button class="go" data-a="${S.back==='home'?'toSetup':'closeRules'}">${S.back==='home'?'یاری بکە':'گەڕانەوە بۆ یاری'}</button>`:`<button class="go" data-a="rule" data-v="${i+1}">دواتر</button>`}</div>`};
 
 /* game */
-const newRound=()=>{document.querySelectorAll('.fall').forEach(x=>x.remove());
+const newRound=same=>{document.querySelectorAll('.fall').forEach(x=>x.remove());
   const pool=S.cats.flatMap(c=>WORDS[c].map(w=>[c,w]));let fresh=pool.filter(x=>!S.used.includes(x[1]));
   if(!fresh.length){const w=pool.map(x=>x[1]),last=S.used[S.used.length-1];S.used=S.used.filter(u=>!w.includes(u));fresh=pool.filter(x=>x[1]!==last)}
   const [cat,word]=fresh[rnd(fresh.length)];S.used.push(word);
-  const ids=S.players.map(p=>p.id),st=rnd(ids.length);
-  S.g={cat,word,hint:S.hint,imps:shuffle(ids).slice(0,S.imps),ids,i:0,open:false,order:[...ids.slice(st),...ids.slice(0,st)],laps:S.laps,turn:0,left:S.mins*60000,end:0,timed:S.mins>0,votes:{},vi:0,pick:0,again:0,from:'',gain:{},why:{},caught:[],finders:[],opts:[],choice:''};
+  const ids=S.players.map(p=>p.id);if(!same)S.first=S.first<0?rnd(ids.length):S.first+1;const st=S.first%ids.length;
+  S.g={cat,word,hint:S.hint,imps:shuffle(ids).slice(0,S.imps),ids,i:0,open:false,order:[...ids.slice(st),...ids.slice(0,st)],laps:S.laps,turn:0,left:S.mins*60000,end:0,timed:S.mins>0,votes:{},cands:null,tied:[],wrong:0,vi:0,pick:0,again:0,from:'',gain:{},why:{},caught:[],finders:[],opts:[],choice:''};
   S.screen=matchMedia('(prefers-reduced-motion:reduce)').matches?'pass':'mix';draw(true);
 };
 const spin=()=>{const w=shuffle(S.cats.flatMap(c=>WORDS[c]).filter(x=>x!==S.g.word));let i=0;const el=$('reel');el.textContent=w[0];tick=setInterval(()=>{if(++i>18){S.screen='pass';draw(true)}else el.textContent=w[i%w.length]},85)};
 const party=n=>{document.querySelectorAll('.fall').forEach(x=>x.remove());const d=document.createElement('div');d.className='fall';d.innerHTML=Array.from({length:n},(_,i)=>`<i style="left:${rnd(100)}%;background:${COLORS[i%4]};animation-delay:${rnd(900)}ms"></i>`).join('');document.body.append(d);setTimeout(()=>d.remove(),4200)};
-const STEP={mix:0,pass:0,clue:1,talk:2,vote:3,caught:4,guess:4,end:4};
+const STEP={mix:0,pass:0,clue:1,talk:2,vote:3,runoff:3,caught:4,guess:4,end:4};
 const steps=()=>{const k=STEP[S.screen];return k===undefined?'':`<ol class="steps">${['وشە','ئاماژە','گفتوگۆ','دەنگدان','ئەنجام'].map((t,i)=>`<li class="${i<k?'done':i===k?'now':''}" ${i===k?'aria-current="step"':''}><i>${i<k?'✓':num(i+1)}</i>${t}</li>`).join('')}</ol>`};
 const secret=id=>{const g=S.g;return `<div class="big">${av(id)}</div>`+(g.imps.includes(id)
   ?`<p>${nm(id)}</p><p class="word">تۆ ساختەکاریت!</p><p>${g.hint?'بابەت: '+g.cat:'گوێ لە ئەوانی تر بگرە و خۆت ئاشکرا مەکە.'}</p>`
@@ -335,12 +341,14 @@ const who=()=>{const g=S.g;return `<p>${list(g.imps)} ${g.imps.length>1?'ساخ�
 const table=()=>`<div class="scores">${[...S.players].sort((a,b)=>b.score-a.score).map(p=>{const g=S.g||{gain:{},why:{}};return `<div class="row">${av(p.id)}<span class="n">${nm(p.id)}<small>${g.why[p.id]||''}</small></span><em dir="ltr">${g.gain[p.id]?'+'+num(g.gain[p.id]):''}</em><b>${num(p.score)}</b></div>`}).join('')}</div>`;
 /* who voted for whom */
 const tally=()=>{const g=S.g,n={};g.ids.forEach(i=>n[i]=0);g.ids.forEach(i=>n[g.votes[i]]++);return n};
-const votes=()=>{const g=S.g,n=tally();return `<h3>ئەنجامی دەنگدان</h3><div class="votes">${g.ids.filter(i=>n[i]).sort((a,b)=>n[b]-n[a]).map(i=>`<div class="${g.imps.includes(i)?'hit':''}">${av(i,g.imps.includes(i))}<span>${nm(i)}<small>دەنگی: ${g.ids.filter(v=>g.votes[v]===i).map(nm).join('، ')}</small></span><b>${num(n[i])} دەنگ</b></div>`).join('')}</div>`};
-/* an imposter is caught when they have more votes than every innocent player */
-const judge=()=>{const g=S.g,n=tally(),good=g.ids.filter(i=>!g.imps.includes(i)),top=Math.max(...good.map(i=>n[i]));
-  g.caught=g.imps.filter(i=>n[i]>top);g.finders=good.filter(i=>g.imps.includes(g.votes[i]))};
+const votes=plain=>{const g=S.g,n=tally();return `<h3>ئەنجامی دەنگدان</h3><div class="votes">${g.ids.filter(i=>n[i]).sort((a,b)=>n[b]-n[a]).map(i=>`<div class="${!plain&&g.imps.includes(i)?'hit':''}">${av(i,!plain&&g.imps.includes(i))}<span>${nm(i)}<small>دەنگی: ${g.ids.filter(v=>g.votes[v]===i).map(nm).join('، ')}</small></span><b>${num(n[i])} دەنگ</b></div>`).join('')}</div>`};
+/* the person with the most votes is the group's choice */
+const judge=()=>{const g=S.g,n=tally(),max=Math.max(...g.ids.map(i=>n[i])),top=g.ids.filter(i=>n[i]===max);
+  g.finders=g.ids.filter(i=>!g.imps.includes(i)&&g.imps.includes(g.votes[i]));g.caught=[];g.wrong=0;g.tied=[];
+  if(top.every(i=>g.imps.includes(i)))g.caught=top;else if(top.length===1)g.wrong=top[0];else g.tied=top};
 const choices=()=>{const g=S.g,near=GROUPS[g.cat].find(x=>x.includes(g.word)).filter(x=>x!==g.word);return shuffle([g.word,...shuffle(near).slice(0,3)])};
-const verdict=()=>{const g=S.g,m=g.imps.length>1,c=g.caught.length;return !c?(m?'ساختەکارەکان دەرباز بوون!':'ساختەکار دەرباز بوو!'):c<g.imps.length?'هەندێک لە ساختەکارەکان گیران!':m?'ساختەکارەکان گیران!':'ساختەکار گیرا!'};
+const reason=()=>{const g=S.g;return `<p class="tip">${g.wrong?`زۆرترین دەنگ بۆ ${nm(g.wrong)} بوو، بەڵام ئەو ساختەکار نەبوو.`:`دەنگەکان ${g.cands?'دووبارە ':''}یەکسان بوون، بۆیە ساختەکار دەرباز بوو.`}</p>`};
+const verdict=()=>{const g=S.g,m=g.imps.length>1,c=g.caught.length;return !c?(m?'ساختەکارەکان بردیانەوە!':'ساختەکار بردیەوە!'):c>1?'ساختەکارەکان گیران!':m?'ساختەکارێک گیرا!':'ساختەکار گیرا!'};
 
 const V={
 mix(){return `<h2 tabindex="-1">وشەیەک هەڵدەبژێردرێت...</h2><div class="panel secret"><p class="word" id="reel" aria-hidden="true"></p><p>بە هەڕەمەکی، لە نێوان ${num(S.cats.flatMap(c=>WORDS[c]).length)} وشەدا</p></div>`},
@@ -348,16 +356,17 @@ pass(){const g=S.g,id=g.ids[g.i];return `<div class="panel secret">${g.open?secr
 clue(){const g=S.g,n=g.order.length,k=g.turn%n,lap=Math.floor(g.turn/n)+1,id=g.order[k],last=g.turn+1===n*g.laps;return `<div class="panel cl"><p>ئاماژەی ${num(lap)} لە ${num(g.laps)}</p><div class="big">${av(id)}</div><h2 tabindex="-1">نۆرەی ${nm(id)}</h2><p class="tip">بە دەنگی بەرز تەنها یەک وشە بڵێ کە پەیوەندی بە وشە نهێنییەکەوە هەبێت. وشەکە خۆی مەڵێ!</p><div class="queue" aria-hidden="true">${g.order.map((x,i)=>`<span class="${i<k?'said':i===k?'turn':''}">${av(x)}</span>`).join('')}</div><button class="go" data-a="said">${last?'وتم، بڕۆن بۆ گفتوگۆ':'وتم، کەسی دواتر'}</button><button data-a="unsaid" ${g.turn?'':'disabled'}>گەڕانەوە بۆ کەسی پێشوو</button></div>${foot(true)}`},
 talk(){const g=S.g;return `<h2 tabindex="-1">کاتی گفتوگۆیە</h2><div class="panel">${g.timed?`<div class="clock" id="clock" role="timer"></div><div class="two"><button data-a="pause" id="pause"></button><button data-a="more">٣٠ چرکەی تر</button></div>`:''}<p class="tip">پرسیار لە یەکتر بکەن. کێ ئاماژەیەکی سەیری وت؟ کێ دوودڵ بوو؟</p><button class="go" data-a="vote">بڕۆن بۆ دەنگدان</button></div>${foot(true)}`},
 forgot(){const g=S.g;return g.again?`<div class="panel secret">${g.open?secret(g.again)+'<button class="go" data-a="back">بینیم، بیشارەوە</button>':ask(g.again)}</div>`
-  :`<h2 tabindex="-1">کێ لەبیری چووە؟</h2><div class="panel"><div class="pick">${g.ids.map(id=>`<button data-a="again" data-v="${id}">${av(id)}${nm(id)}</button>`).join('')}</div><button data-a="back">گەڕانەوە</button></div>`},
+  :`<h2 tabindex="-1">کێ لەبیری چووە؟</h2><div class="panel"><div class="pick">${g.ids.map(id=>`<button data-a="remind" data-v="${id}">${av(id)}${nm(id)}</button>`).join('')}</div><button data-a="back">گەڕانەوە</button></div>`},
 vote(){const g=S.g,id=g.order[g.vi];return g.open
-  ?`<h2 tabindex="-1">${nm(id)}، دەنگ بە کێ دەدەیت؟</h2><div class="panel"><p class="tip">${g.imps.length>1?`${num(g.imps.length)} ساختەکار هەن. تەنها یەکێکیان هەڵبژێرە.`:'ئەو کەسە هەڵبژێرە کە پێت وایە ساختەکارە.'}</p><div class="pick">${g.ids.filter(x=>x!==id).map(x=>`<button data-a="pick" data-v="${x}" aria-pressed="${g.pick===x}">${av(x)}${nm(x)}</button>`).join('')}</div><button class="go" data-a="ballot" ${g.pick?'':'disabled'}>دەنگ بدە</button></div>`
-  :`<div class="panel secret"><p>دەنگی ${num(g.vi+1)} لە ${num(g.order.length)}</p><div class="big">${av(id)}</div><p>مۆبایلەکە بدە بە</p><h2 tabindex="-1">${nm(id)}</h2><p>دەنگدان نهێنییە. با کەسی تر سەیر نەکات.</p><button class="go" data-a="show">ئامادەم بۆ دەنگدان</button></div>${foot(false,true)}`},
+  ?`<h2 tabindex="-1">${nm(id)}، دەنگ بە کێ دەدەیت؟</h2><div class="panel"><p class="tip">${g.imps.length>1?`${num(g.imps.length)} ساختەکار هەن. تەنها یەکێکیان هەڵبژێرە.`:'ئەو کەسە هەڵبژێرە کە پێت وایە ساختەکارە.'}</p><div class="pick">${(g.cands||g.ids).filter(x=>x!==id).map(x=>`<button data-a="pick" data-v="${x}" aria-pressed="${g.pick===x}">${av(x)}${nm(x)}</button>`).join('')}</div></div><div class="dock bar"><button class="go" data-a="ballot" ${g.pick?'':'disabled'}>${g.pick?'دەنگ بدە بە '+nm(g.pick):'کەسێک هەڵبژێرە'}</button></div>`
+  :`<div class="panel secret"><p>دەنگی ${num(g.vi+1)} لە ${num(g.order.length)}</p><div class="big">${av(id)}</div><p>مۆبایلەکە بدە بە</p><h2 tabindex="-1">${nm(id)}</h2><p>دەنگدان نهێنییە. با کەسی تر سەیر نەکات.</p><button class="go" data-a="show">ئامادەم بۆ دەنگدان</button></div>${foot(false,!g.cands)}`},
+runoff(){const g=S.g;return `<h2 tabindex="-1">یەکسانن!</h2><div class="panel"><p class="tip">${list(g.tied)} بە یەکسانی زۆرترین دەنگیان هەیە. هەمووتان دووبارە دەنگ بدەنەوە، تەنها لە نێوان ئەواندا.</p><button class="go" data-a="revote">دووبارە دەنگ بدەنەوە</button>${votes(true)}</div>`},
 caught(){const g=S.g,m=g.caught.length>1;return `<h2 tabindex="-1">${verdict()}</h2><div class="panel"><div class="big">${av(g.caught[0],true)}</div>${who()}<p class="tip">${m?`هەلی کۆتایی بۆ ${list(g.caught)}: پێکەوە وشەکە لە نێوان چوار وشەدا هەڵبژێرن.`:`هەلی کۆتایی: مۆبایلەکە بدەن بە ${nm(g.caught[0])} بۆ ئەوەی وشەکە هەڵبژێرێت.`}</p><button class="go" data-a="toGuess">وشەکە هەڵبژێرە</button>${votes()}</div>`},
-guess(){const g=S.g;return `<h2 tabindex="-1">وشە نهێنییەکە کامەیە؟</h2><div class="panel"><p class="tip">تەنها یەک هەل هەیە. ئەگەر ڕاست بێت، ${num(1)} خاڵ وەردەگریت. ئەوانی تر هیچ مەڵێن!</p><div class="opts">${g.opts.map((w,i)=>`<button data-a="opt" data-v="${i}" aria-pressed="${g.choice===w}">${w}</button>`).join('')}</div><button class="go" data-a="final" ${g.choice?'':'disabled'}>ئەمە وشەکەیە</button></div>`},
-end(){const g=S.g,ok=g.choice===g.word;return `<h2 tabindex="-1">${g.caught.length?(ok?'وشەکەی دۆزییەوە!':'وشەکەی نەزانی!'):verdict()}</h2><div class="panel"><div class="big">${av((g.caught.length?g.caught:g.imps)[0],true)}</div>${who()}<p>وشەکە ئەمە بوو:</p><p class="word">${g.word}</p>${g.caught.length?`<p class="tip">ساختەکار «${g.choice}»ی هەڵبژارد. ${ok?'ڕاست بوو!':'هەڵە بوو.'}</p>`:votes()}</div><div class="panel"><h3>خاڵەکان</h3>${table()}<p>${goalText()}</p>${champs().length?'<button class="go" data-a="champ">پاڵەوان ببینن</button>':'<button class="go" data-a="next">گەڕێکی تر</button>'}</div><div class="foot"><button class="quiet" data-a="toSetup">ڕێکخستنەکان</button><button class="quiet" data-a="rules">یاساکان</button></div>`},
-champ(){const c=champs();return `<h2 tabindex="-1">${c.length>1?'پاڵەوانەکانی یاری!':'پاڵەوانی یاری!'}</h2><div class="panel secret"><div class="queue">${c.map(id=>`<div class="big">${av(id)}</div>`).join('')}</div><p class="word">${list(c)}</p><p>${num(byId(c[0]).score)} خاڵ</p></div><div class="panel"><h3>خاڵەکان</h3>${table().replace(/<em .*?<\/em>/g,'<em></em>').replace(/<small>.*?<\/small>/g,'')}<button class="go" data-a="fresh">یارییەکی نوێ</button></div><div class="foot"><button class="quiet" data-a="finish">گەڕانەوە بۆ سەرەتا</button></div>`}
+guess(){const g=S.g;return `<h2 tabindex="-1">وشە نهێنییەکە کامەیە؟</h2><div class="panel"><p class="tip">تەنها یەک هەل هەیە. ئەگەر ڕاست بێت، ساختەکار دەیباتەوە. ئەوانی تر هیچ مەڵێن!</p><div class="opts">${g.opts.map((w,i)=>`<button data-a="opt" data-v="${i}" aria-pressed="${g.choice===w}">${w}</button>`).join('')}</div></div><div class="dock bar"><button class="go" data-a="final" ${g.choice?'':'disabled'}>${g.choice?'وشەکە «'+g.choice+'»ە':'وشەیەک هەڵبژێرە'}</button></div>`},
+end(){const g=S.g,ok=g.choice===g.word;return `<h2 tabindex="-1">${!g.caught.length?verdict():ok?(g.imps.length>1?'ساختەکارەکان بردیانەوە!':'ساختەکار بردیەوە!'):'یاریزانەکان بردیانەوە!'}</h2><div class="panel"><div class="big">${av((g.caught.length?g.caught:g.imps)[0],true)}</div>${who()}<p>وشەکە ئەمە بوو:</p><p class="word">${g.word}</p>${g.caught.length?`<p class="tip">ساختەکار «${g.choice}»ی هەڵبژارد. ${ok?'ڕاست بوو!':'هەڵە بوو.'}</p>`:reason()+votes()}</div><div class="panel"><h3>خاڵەکان</h3>${table()}<p>${S.rounds?`گەڕی ${num(Math.min(S.played,S.rounds))} لە ${num(S.rounds)}`:`گەڕی ${num(S.played)}`}</p>${champs().length?'<button class="go" data-a="champ">پاڵەوان ببینن</button>':'<button class="go" data-a="next">گەڕێکی تر</button>'}</div><div class="foot"><button class="quiet" data-a="toSetup">ڕێکخستنەکان</button><button class="quiet" data-a="rules">یاساکان</button></div>`},
+champ(){const c=champs();return `<h2 tabindex="-1">${c.length>1?'پاڵەوانەکانی یاری!':'پاڵەوانی یاری!'}</h2><div class="panel secret"><div class="queue">${c.map(id=>`<div class="big">${av(id)}</div>`).join('')}</div><p class="word">${list(c)}</p><p>${num(byId(c[0]).score)} خاڵ</p></div><div class="panel"><h3>خاڵەکان</h3>${table().replace(/<em .*?<\/em>/g,'<em></em>').replace(/<small>.*?<\/small>/g,'')}${c.length>1?'<p>دەتوانن بردنەوەکە بەش بکەن، یان گەڕێکی تر یاری بکەن بۆ یەکلاکردنەوە.</p><button data-a="next">گەڕێکی یەکلاکەرەوە</button>':''}<button class="go" data-a="fresh">یارییەکی نوێ</button></div><div class="foot"><button class="quiet" data-a="finish">گەڕانەوە بۆ سەرەتا</button></div>`}
 };
-const champs=()=>{const m=Math.max(...S.players.map(p=>p.score));return S.goal&&m>=S.goal?S.players.filter(p=>p.score===m).map(p=>p.id):[]};
+const champs=()=>{const m=Math.max(...S.players.map(p=>p.score));return S.rounds&&S.played>=S.rounds?S.players.filter(p=>p.score===m).map(p=>p.id):[]};
 const clock=()=>{
   const g=S.g,el=$('clock');if(!el)return;
   const ms=g.end?Math.max(0,g.end-Date.now()):g.left,s=Math.ceil(ms/1000);
@@ -375,36 +384,41 @@ const draw=top=>{
   if(s==='setup'){drawNames();drawOpts();$('err').textContent=''}
   else if(s==='rules')drawRules();
   else if(sec==='play'){$('play').innerHTML=steps()+V[s]();if(s==='mix')spin();if(s==='talk'&&S.g.timed){clock();tick=setInterval(clock,250)}}
-  if(top){scrollTo(0,0);const h=$(sec).querySelector('h2');if(h)h.focus({preventScroll:true})}
+  if(top){shown=Date.now();scrollTo(0,0);const h=$(sec).querySelector('h2');if(h)h.focus({preventScroll:true})}
   save();
 };
+const wipe=()=>{S.played=0;S.players.forEach(p=>p.score=0)};
 const go=s=>{document.querySelectorAll('.fall').forEach(x=>x.remove());S.screen=s;draw(true)};
-/* points: finders 3 (alone) or 2; imposter 3 (nobody found them), 2 (found but not caught), 1 (caught, right word), 0 */
-const finish=()=>{const g=S.g,ok=g.choice===g.word;g.gain={};g.why={};
-  S.players.forEach(p=>{const i=p.id;let n=0,w='';
-    if(!g.imps.includes(i)){const f=g.finders.includes(i);n=f?(g.finders.length===1?3:2):0;w=!f?'بە هەڵە دەنگی دا':n===3?'بە تەنیا ساختەکاری دۆزییەوە':'ساختەکاری دۆزییەوە'}
-    else if(g.caught.includes(i)){n=ok?1:0;w=ok?'ساختەکار، گیرا بەڵام وشەکەی زانی':'ساختەکار، گیرا'}
+/* one point for everyone on the winning side; mode 2 pays an escape 2; mode 3 pays each vote */
+const finish=()=>{const g=S.g,ok=g.choice===g.word,out=!g.caught.length;g.gain={};g.why={};S.played++;
+  S.players.forEach(p=>{const i=p.id,imp=g.imps.includes(i),c=g.caught.includes(i);let n=0,w='';
+    if(S.mode!==3){
+      n=imp?(out?S.mode:ok?1:0):(!out&&!ok?1:0);
+      w=!imp?(n?'یاریزان، بردیەوە':'یاریزان'):out?'ساختەکار، دەرباز بوو':ok?'ساختەکار، وشەکەی زانی':c?'ساختەکار، گیرا':'ساختەکار'}
+    else if(!imp){const f=g.finders.includes(i);n=f?(g.finders.length===1?3:2):0;w=!f?'بە هەڵە دەنگی دا':n===3?'بە تەنیا ساختەکاری دۆزییەوە':'ساختەکاری دۆزییەوە'}
+    else if(c){n=ok?1:0;w=ok?'ساختەکار، گیرا بەڵام وشەکەی زانی':'ساختەکار، گیرا'}
     else{n=g.finders.some(f=>g.votes[f]===i)?2:3;w=n===3?'ساختەکار، کەس نەیدۆزییەوە':'ساختەکار، نەگیرا'}
     g.gain[i]=n;g.why[i]=w;p.score+=n});
   go('end');party(36)};
 
 const A={
-home(){go('home')},toSetup(){S.g=null;go('setup')},
-rules(){if(S.screen==='talk')freeze();S.back=S.screen;const k=STEP[S.screen];S.rule=k===undefined?0:S.screen==='end'?6:k+1;if(S.g&&S.screen!=='caught')S.g.open=false;go('rules')},
+home(){go('home')},toSetup(){if(S.screen!=='end')wipe();S.g=null;go('setup')},
+zero(){wipe();draw();save()},
+rules(){if(S.screen==='talk')freeze();S.back=S.screen;const k=STEP[S.screen];S.rule=k===undefined?0:S.screen==='end'?7:S.screen==='runoff'?5:k===4?6:k+1;if(S.g&&S.screen!=='caught')S.g.open=false;go('rules')},
 rule(v){if(RULES[v]){S.rule=v;draw(true)}},
 closeRules(){S.screen=S.back;if(S.screen==='talk')resume();draw(true)},
 cast(v){openAsk(v)},shut(){shut()},
 del(){S.players=S.players.filter(p=>p.ch!==who1);drawNames();drawOpts();save();shut()},
 all(v){S.cats=S.cats.length===CATS.length?[]:[...CATS];opt('all',v)},
 cat(v){const c=CATS[v];S.cats=S.cats.includes(c)?S.cats.filter(x=>x!==c):[...S.cats,c];opt('cat',v)},
-imps(v){S.imps=v;opt('imps',v)},laps(v){S.laps=v;opt('laps',v)},mins(v){S.mins=v;opt('mins',v)},goal(v){S.goal=v;opt('goal',v)},hint(v){S.hint=!!v;opt('hint',v)},
+imps(v){S.imps=v;S.impSet=true;opt('imps',v)},laps(v){S.laps=v;opt('laps',v)},mins(v){S.mins=v;opt('mins',v)},rounds(v){S.rounds=v;opt('rounds',v)},again(v){S.again=v;opt('again',v)},mode(v){S.mode=v;opt('mode',v)},hint(v){S.hint=!!v;opt('hint',v)},
 start(){
   const n=S.players.map(label);let e='';
   if(S.players.length<3)e='لانیکەم ٣ یاریزان هەڵبژێرن.';
   else if(!S.cats.length)e='لانیکەم یەک بابەت هەڵبژێرن.';
   else if(new Set(n).size<n.length)e='دوو یاریزان هەمان ناویان هەیە. یەکێکیان بگۆڕن.';
   $('err').textContent=e;if(e)return;
-  if(champs().length)S.players.forEach(p=>p.score=0);
+  if(champs().length)wipe();
   newRound()},
 show(){S.g.open=true;draw(true)},
 hide(){const g=S.g;g.open=false;if(++g.i>=g.ids.length)S.screen='clue';draw(true)},
@@ -413,28 +427,29 @@ unsaid(){if(S.g.turn){S.g.turn--;draw(true)}},
 pause(){const g=S.g;g.end?freeze():resume();clock();save()},
 more(){const g=S.g;if(g.end)g.end+=30000;else{const z=!g.left;g.left+=30000;if(z)resume()}clock();save()},
 forgot(){freeze();const g=S.g;g.from=S.screen;g.again=0;g.open=false;go('forgot')},
-again(v){S.g.again=v;draw(true)},
+remind(v){S.g.again=v;draw(true)},
 back(){const g=S.g;g.open=false;g.again=0;S.screen=g.from;if(g.from==='talk')resume();draw(true)},
-toTalk(){const g=S.g;g.votes={};g.vi=0;g.pick=0;g.open=false;S.screen='talk';resume();draw(true)},
-vote(){freeze();const g=S.g;g.votes={};g.vi=0;g.pick=0;g.open=false;go('vote')},
+toTalk(){const g=S.g;g.cands=null;g.votes={};g.vi=0;g.pick=0;g.open=false;S.screen='talk';resume();draw(true)},
+vote(){freeze();const g=S.g;g.cands=null;g.votes={};g.vi=0;g.pick=0;g.open=false;go('vote')},
 pick(v){const g=S.g;g.pick=v;draw();$('play').querySelector(`[data-a=pick][data-v="${v}"]`).focus({preventScroll:true})},
 ballot(){const g=S.g;if(!g.pick)return;g.votes[g.order[g.vi]]=g.pick;g.pick=0;g.open=false;
   if(++g.vi<g.order.length)return draw(true);
-  judge();if(g.caught.length)go('caught');else finish()},
+  judge();if(g.caught.length)go('caught');else if(g.tied.length&&S.again&&!g.cands)go('runoff');else finish()},
+revote(){const g=S.g;g.cands=g.tied;g.votes={};g.vi=0;g.pick=0;g.open=false;go('vote')},
 toGuess(){const g=S.g;if(!g.opts.length)g.opts=choices();go('guess')},
 opt(v){const g=S.g;g.choice=g.opts[v];draw();$('play').querySelector(`[data-a=opt][data-v="${v}"]`).focus({preventScroll:true})},
 final(){if(S.g.choice)finish()},
-swap(){if(sure('swap'))newRound()},
+swap(){if(sure('swap'))newRound(true)},
 next(){newRound()},champ(){go('champ');party(90)},
-fresh(){S.players.forEach(p=>p.score=0);newRound()},
-finish(){S.players.forEach(p=>p.score=0);S.g=null;go('home')},
+fresh(){wipe();newRound()},
+finish(){wipe();S.g=null;go('home')},
 quit(){if(sure('quit')){S.g=null;go('setup')}}
 };
 /* two taps for anything that ends the round */
 const calm=()=>{const b=armed&&document.querySelector(`[data-a=${armed}]`);if(b)b.textContent=armedText;armed=''};
 const sure=a=>{if(armed===a){armed='';return true}const b=document.querySelector(`[data-a=${a}]`);armed=a;armedText=b.textContent;b.textContent='دڵنیان؟ دووبارە دایبگرن';return false};
 const opt=(a,v)=>{drawOpts();document.querySelector(`#setup [data-a=${a}][data-v="${v}"]`).focus({preventScroll:true});$('err').textContent='';save()};
-document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;if(b.dataset.a!==armed)calm();A[b.dataset.a](+b.dataset.v)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;if(Date.now()-shown<GUARD&&b.closest('#play'))return;if(b.dataset.a!==armed)calm();A[b.dataset.a](+b.dataset.v)});
 $('askf').addEventListener('submit',e=>{e.preventDefault();
   const n=$('nm').value.trim(),p=S.players.find(x=>x.ch===who1);
   const bad=!n?'ناوێک بنووسە.':S.players.some(x=>x!==p&&label(x)===n)?'ئەم ناوە هەیە. ناوێکی تر بنووسە.':'';
@@ -446,11 +461,12 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('ask').hidden)sh
 
 $('cast').innerHTML=[4,0,1,3,6].map((c,i)=>face(c,i===2)).join('');
 $('facts').textContent=`${num(3)} تا ${num(MAXP)} یاریزان، ${num(CATS.reduce((n,c)=>n+WORDS[c].length,0))} وشە، یەک مۆبایل`;
-try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&Array.isArray(o.players)&&1){
-  const v=o.v;Object.assign(S,o,{v:5});
-  if(v!==5){S.cats=[...CATS];S.screen='home';S.g=null;if(S.goal===5)S.goal=10;S.players=S.players.filter(p=>p.name&&p.name.trim());if(v!==4)S.players.forEach((p,i)=>p.ch=(p.g==='f'?1:0)+2*i);S.players=S.players.filter(p=>p.ch<16)}
+try{const o=JSON.parse(localStorage.getItem(KEY)||localStorage.getItem('kurdish-imposter-v1'));if(o&&Array.isArray(o.players)&&1){
+  const v=o.v;Object.assign(S,o,{v:6});
+  if(v!==6){S.cats=[...CATS];S.screen='home';S.g=null;S.laps=1;S.mins=1;S.impSet=false;wipe();S.players=S.players.filter(p=>p.name&&p.name.trim());if(v<4)S.players.forEach((p,i)=>p.ch=(p.g==='f'?1:0)+2*i);S.players=S.players.filter(p=>p.ch<CAST.length)}
 }}catch(e){}
 S.cats=S.cats.filter(c=>WORDS[c]);
+if(S.players.some(p=>!CAST[p.ch])){S.players=S.players.filter(p=>CAST[p.ch]);S.g=null}
 if(!S.g||Date.now()-S.at>216e5){S.g=null;if(S.screen!=='setup')S.screen='home'}
 else{if(S.screen!=='caught')S.g.open=false;if(S.screen==='mix')S.screen='pass'}
 draw();
